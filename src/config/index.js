@@ -1,5 +1,10 @@
+import "dotenv/config";
+
 const config = {
   appName: "Evercode test task",
+  auth: {
+    token: process.env.AUTH_TOKEN,
+  },
   logger: {
     level: "debug",
   },
