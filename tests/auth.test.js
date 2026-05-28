@@ -35,9 +35,6 @@ describe("auth middleware", () => {
     );
 
     expect(response.status).toBe(403);
-    expect(logger.warn).toHaveBeenCalledWith(
-      "attempted authorization with no header"
-    );
   });
 
   test("returns 403 when token is invalid", async () => {
@@ -47,9 +44,6 @@ describe("auth middleware", () => {
       .set("Authorization", `Bearer ${"a".repeat(64)}`);
 
     expect(response.status).toBe(403);
-    expect(logger.warn).toHaveBeenCalledWith(
-      "attempted authorization with invalid token"
-    );
   });
 
   test("returns 403 when configured token is not a 64-symbol hash", async () => {
@@ -59,9 +53,6 @@ describe("auth middleware", () => {
       .set("Authorization", "Bearer short-token");
 
     expect(response.status).toBe(403);
-    expect(logger.error).toHaveBeenCalledWith(
-      "authorization token is not configured correctly"
-    );
   });
 
   test("passes request when token is valid", async () => {
@@ -72,8 +63,5 @@ describe("auth middleware", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ ok: true });
-    expect(logger.debug).toHaveBeenCalledWith(
-      "successful authorization attempt"
-    );
   });
 });

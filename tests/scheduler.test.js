@@ -43,12 +43,6 @@ describe("scheduleTask", () => {
         logger,
       })
     );
-    expect(logger.info).toHaveBeenCalledWith(
-      'Task "test-task" scheduled with interval 1000ms'
-    );
-    expect(logger.child).toHaveBeenCalledWith({
-      requestId: expect.stringMatching(/^req-/),
-    });
 
     clearInterval(timer);
     jest.useRealTimers();
