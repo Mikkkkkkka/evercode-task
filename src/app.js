@@ -1,16 +1,12 @@
-import config from "./config/index.js";
+import express from "express";
+
 import createLogger from "./logger/index.js";
-import { scheduleTask } from "./core/scheduler.js";
 
-const appLogger = createLogger("app");
+const app = express();
+const logger = createLogger("http");
 
-appLogger.info("app.js started");
+app.get("/status", (req, res) => {
+  res.type("text").send("ok");
+});
 
-scheduleTask(
-  "running-task",
-  config.settings.schedulerInterval,
-  ({ requestId }) => {
-    appLogger.info("running", { requestId });
-  },
-  { logger: createLogger("scheduler") }
-);
+export default app;
