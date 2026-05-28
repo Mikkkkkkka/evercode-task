@@ -5,6 +5,7 @@ const STATUS_BY_ERROR_CODE = {
   VALIDATION_ERROR: 400,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  EXTERNAL_SERVICE_ERROR: 502,
 };
 
 const errorLogger = createLogger("errors");
