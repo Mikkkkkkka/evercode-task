@@ -7,15 +7,15 @@ import openApiDocument from "./docs/openapi.js";
 import createLogger from "./logger/index.js";
 import createAuthMiddleware from "./middleware/auth.js";
 import createErrorHandler from "./middleware/errorHandler.js";
+import createCurrencySqliteRepository from "./repositories/currencySqliteRepository.js";
 import createCurrencyRouter from "./routes/currencies.js";
 import createPriceRouter from "./routes/price.js";
-import createCurrencyInMemoryRepo from "./stores/currencyInMemoryRepo.js";
 
 export function createApp({
   authToken = config.auth.token,
   authLogger,
   errorLogger,
-  currencyInMemoryRepo = createCurrencyInMemoryRepo(),
+  currencyRepository = createCurrencySqliteRepository(),
   binanceClient = createBinanceClient(),
 } = {}) {
   const app = express();
@@ -35,8 +35,8 @@ export function createApp({
   });
 
   app.use(createAuthMiddleware(authToken, authLogger));
-  app.use("/currencies", createCurrencyRouter(currencyInMemoryRepo));
-  app.use("/price", createPriceRouter(currencyInMemoryRepo, binanceClient));
+  app.use("/currencies", createCurrencyRouter(currencyRepository));
+  app.use("/price", createPriceRouter(currencyRepository, binanceClient));
   app.use(createErrorHandler(errorLogger));
 
   return app;
