@@ -13,7 +13,7 @@ function isValidTicker(ticker) {
   return typeof ticker === "string" && TICKER_PATTERN.test(ticker.trim());
 }
 
-export function createPriceRouter(currencyInMemoryRepo, binanceClient) {
+export function createPriceRouter(currencyRepository, binanceClient) {
   const router = Router();
 
   router.get("/", async (req, res) => {
@@ -24,7 +24,7 @@ export function createPriceRouter(currencyInMemoryRepo, binanceClient) {
     }
 
     const ticker = normalizeTicker(currency);
-    const savedCurrency = currencyInMemoryRepo.find(ticker);
+    const savedCurrency = await currencyRepository.find(ticker);
 
     if (!savedCurrency) {
       throw new NotFoundError("Currency not found");
