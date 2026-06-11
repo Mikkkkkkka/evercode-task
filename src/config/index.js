@@ -12,7 +12,7 @@ const config = {
     filename: process.env.DATABASE_FILE || "data/app.sqlite",
   },
   settings: {
-    schedulerInterval: 10_000,
+    schedulerInterval: 60_000,
   },
 };
 

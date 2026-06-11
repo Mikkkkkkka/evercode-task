@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globa
 import request from "supertest";
 
 import { createApp } from "../src/app.js";
-import ExternalServiceError from "../src/errors/ExternalServiceError.js";
 import createCurrencySqliteRepository from "../src/repositories/currencySqliteRepository.js";
 
 const AUTH_TOKEN =
@@ -24,21 +23,16 @@ function authorized(requestBuilder) {
 describe("GET /price", () => {
   let app;
   let currencyRepository;
-  let binanceClient;
 
   beforeEach(async () => {
     currencyRepository = createCurrencySqliteRepository({ filename: ":memory:" });
     await currencyRepository.ready;
 
-    binanceClient = {
-      listPrices: jest.fn(),
-    };
     app = createApp({
       authToken: AUTH_TOKEN,
       authLogger: createMockLogger(),
       errorLogger: createMockLogger(),
       currencyRepository,
-      binanceClient,
     });
   });
 
@@ -59,7 +53,6 @@ describe("GET /price", () => {
     expect(response.body).toEqual({
       error: "currency query parameter is required",
     });
-    expect(binanceClient.listPrices).not.toHaveBeenCalled();
   });
 
   test("returns 404 when currency is not saved", async () => {
@@ -67,15 +60,13 @@ describe("GET /price", () => {
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({ error: "Currency not found" });
-    expect(binanceClient.listPrices).not.toHaveBeenCalled();
   });
 
-  test("returns matching Binance prices", async () => {
+  test("returns prices saved in database", async () => {
     await currencyRepository.create({ name: "Bitcoin", ticker: "BTC" });
-    binanceClient.listPrices.mockResolvedValue([
+    await currencyRepository.replacePrices("BTC", [
       { symbol: "BTCUSDT", price: "68000.00000000" },
       { symbol: "ETHBTC", price: "0.05000000" },
-      { symbol: "ETHUSDT", price: "3400.00000000" },
     ]);
 
     const response = await authorized(request(app).get("/price?currency=btc"));
@@ -87,17 +78,22 @@ describe("GET /price", () => {
     ]);
   });
 
-  test("returns 502 when Binance client fails", async () => {
+  test("does not call external services while handling price requests", async () => {
     await currencyRepository.create({ name: "Bitcoin", ticker: "BTC" });
-    binanceClient.listPrices.mockRejectedValue(
-      new ExternalServiceError("Failed to fetch prices from Binance")
-    );
+    const listPrices = jest.fn();
+
+    app = createApp({
+      authToken: AUTH_TOKEN,
+      authLogger: createMockLogger(),
+      errorLogger: createMockLogger(),
+      currencyRepository,
+      binanceClient: { listPrices },
+    });
 
     const response = await authorized(request(app).get("/price?currency=BTC"));
 
-    expect(response.status).toBe(502);
-    expect(response.body).toEqual({
-      error: "Failed to fetch prices from Binance",
-    });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([]);
+    expect(listPrices).not.toHaveBeenCalled();
   });
 });

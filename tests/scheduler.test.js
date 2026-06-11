@@ -23,7 +23,7 @@ describe("scheduleTask", () => {
     );
   });
 
-  test("runs task and passes request context", () => {
+  test("runs task and passes request context", async () => {
     jest.useFakeTimers();
 
     const logger = createMockLogger();
@@ -32,6 +32,7 @@ describe("scheduleTask", () => {
     const timer = scheduleTask("test-task", 1000, task, { logger });
 
     jest.advanceTimersByTime(1000);
+    await Promise.resolve();
 
     expect(task).toHaveBeenCalledTimes(1);
 

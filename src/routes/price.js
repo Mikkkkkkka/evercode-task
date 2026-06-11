@@ -13,7 +13,7 @@ function isValidTicker(ticker) {
   return typeof ticker === "string" && TICKER_PATTERN.test(ticker.trim());
 }
 
-export function createPriceRouter(currencyRepository, binanceClient) {
+export function createPriceRouter(currencyRepository) {
   const router = Router();
 
   router.get("/", async (req, res) => {
@@ -30,8 +30,7 @@ export function createPriceRouter(currencyRepository, binanceClient) {
       throw new NotFoundError("Currency not found");
     }
 
-    const prices = await binanceClient.listPrices();
-    const matchedPrices = prices.filter((price) => price.symbol.includes(ticker));
+    const matchedPrices = await currencyRepository.listPrices(ticker);
 
     return res.status(200).json(matchedPrices);
   });

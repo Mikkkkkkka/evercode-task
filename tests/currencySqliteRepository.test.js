@@ -48,4 +48,32 @@ describe("currency SQLite repository", () => {
     await expect(repository.delete("btc")).resolves.toBe(true);
     await expect(repository.find("BTC")).resolves.toBeNull();
   });
+
+  test("replaces and reads saved prices for a currency", async () => {
+    await repository.create({ name: "Bitcoin", ticker: "BTC" });
+
+    await expect(
+      repository.replacePrices("btc", [
+        { symbol: "BTCUSDT", price: "68000.00000000" },
+        { symbol: "ETHBTC", price: "0.05000000" },
+      ])
+    ).resolves.toEqual([
+      { symbol: "BTCUSDT", price: "68000.00000000" },
+      { symbol: "ETHBTC", price: "0.05000000" },
+    ]);
+
+    await expect(
+      repository.replacePrices("BTC", [{ symbol: "BTCUSDT", price: "69000" }])
+    ).resolves.toEqual([{ symbol: "BTCUSDT", price: "69000" }]);
+
+    await expect(repository.listPrices("btc")).resolves.toEqual([
+      { symbol: "BTCUSDT", price: "69000" },
+    ]);
+  });
+
+  test("returns null when replacing prices for missing currency", async () => {
+    await expect(
+      repository.replacePrices("BTC", [{ symbol: "BTCUSDT", price: "69000" }])
+    ).resolves.toBeNull();
+  });
 });

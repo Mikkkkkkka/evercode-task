@@ -198,7 +198,7 @@ const openApiDocument = {
     },
     "/price": {
       get: {
-        summary: "Get Binance prices containing saved currency ticker",
+        summary: "Get saved prices containing currency ticker",
         security: [{ bearerAuth: [] }],
         parameters: [
           {
@@ -223,7 +223,6 @@ const openApiDocument = {
           400: { description: "Validation error" },
           403: { description: "Forbidden" },
           404: { description: "Currency not found" },
-          502: { description: "Binance is unavailable or returned invalid data" },
         },
       },
     },

@@ -20,6 +20,13 @@ function mapCurrency(row) {
   };
 }
 
+function mapPrice(row) {
+  return {
+    symbol: row.symbol,
+    price: row.price,
+  };
+}
+
 export function createCurrencySqliteRepository({
   filename = config.database.filename,
   db,
@@ -140,6 +147,55 @@ export function createCurrencySqliteRepository({
       );
 
       return result.changes > 0;
+    },
+
+    async replacePrices(ticker, prices) {
+      const database = await getReadyDatabase();
+      const normalizedTicker = normalizeTicker(ticker);
+
+      return runInTransaction(database, async () => {
+        const currency = await database.get(
+          "SELECT ticker FROM currencies WHERE ticker = ?",
+          normalizedTicker
+        );
+
+        if (!currency) {
+          return null;
+        }
+
+        await database.run(
+          "DELETE FROM currency_prices WHERE currency_ticker = ?",
+          normalizedTicker
+        );
+
+        for (const price of prices) {
+          await database.run(
+            `INSERT INTO currency_prices (currency_ticker, symbol, price)
+             VALUES (?, ?, ?)`,
+            normalizedTicker,
+            price.symbol,
+            price.price
+          );
+        }
+
+        return prices.map((price) => ({
+          symbol: price.symbol,
+          price: price.price,
+        }));
+      });
+    },
+
+    async listPrices(ticker) {
+      const database = await getReadyDatabase();
+      const rows = await database.all(
+        `SELECT symbol, price
+         FROM currency_prices
+         WHERE currency_ticker = ?
+         ORDER BY symbol ASC`,
+        normalizeTicker(ticker)
+      );
+
+      return rows.map(mapPrice);
     },
   };
 }

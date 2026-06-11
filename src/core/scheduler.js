@@ -44,19 +44,21 @@ export function scheduleTask(name, interval, task, options = {}) {
 
     taskLogger.info(`Task "${name}" started`);
 
-    try {
-      task({ requestId, logger: taskLogger });
-      taskLogger.info(`Task "${name}" finished`);
-    } catch (error) {
-      const schedulerError = new SchedulerError(`Task "${name}" failed`, {
-        details: { taskName: name, requestId },
-        cause: error instanceof Error ? error : undefined,
-      });
+    Promise.resolve()
+      .then(() => task({ requestId, logger: taskLogger }))
+      .then(() => {
+        taskLogger.info(`Task "${name}" finished`);
+      })
+      .catch((error) => {
+        const schedulerError = new SchedulerError(`Task "${name}" failed`, {
+          details: { taskName: name, requestId },
+          cause: error instanceof Error ? error : undefined,
+        });
 
-      taskLogger.error(schedulerError.message, {
-        error: schedulerError,
+        taskLogger.error(schedulerError.message, {
+          error: schedulerError,
+        });
       });
-    }
   }, interval);
 }
 
