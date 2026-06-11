@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import request from "supertest";
 
 import { createApp } from "../src/app.js";
-import createCurrencyInMemoryRepo from "../src/stores/currencyInMemoryRepo.js";
+import createCurrencySqliteRepository from "../src/repositories/currencySqliteRepository.js";
 
 const AUTH_TOKEN =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -22,13 +22,21 @@ function authorized(requestBuilder) {
 
 describe("currency CRUD API", () => {
   let app;
+  let currencyRepository;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    currencyRepository = createCurrencySqliteRepository({ filename: ":memory:" });
+    await currencyRepository.ready;
+
     app = createApp({
       authToken: AUTH_TOKEN,
       authLogger: createMockLogger(),
-      currencyInMemoryRepo: createCurrencyInMemoryRepo(),
+      currencyRepository,
     });
+  });
+
+  afterEach(async () => {
+    await currencyRepository.close();
   });
 
   test("returns 403 when token is missing", async () => {

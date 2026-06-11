@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 import request from "supertest";
 
 import { createApp } from "../src/app.js";
 import ExternalServiceError from "../src/errors/ExternalServiceError.js";
-import createCurrencyInMemoryRepo from "../src/stores/currencyInMemoryRepo.js";
+import createCurrencySqliteRepository from "../src/repositories/currencySqliteRepository.js";
 
 const AUTH_TOKEN =
   "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -23,11 +23,13 @@ function authorized(requestBuilder) {
 
 describe("GET /price", () => {
   let app;
-  let currencyInMemoryRepo;
+  let currencyRepository;
   let binanceClient;
 
-  beforeEach(() => {
-    currencyInMemoryRepo = createCurrencyInMemoryRepo();
+  beforeEach(async () => {
+    currencyRepository = createCurrencySqliteRepository({ filename: ":memory:" });
+    await currencyRepository.ready;
+
     binanceClient = {
       listPrices: jest.fn(),
     };
@@ -35,9 +37,13 @@ describe("GET /price", () => {
       authToken: AUTH_TOKEN,
       authLogger: createMockLogger(),
       errorLogger: createMockLogger(),
-      currencyInMemoryRepo,
+      currencyRepository,
       binanceClient,
     });
+  });
+
+  afterEach(async () => {
+    await currencyRepository.close();
   });
 
   test("returns 403 when token is missing", async () => {
@@ -65,7 +71,7 @@ describe("GET /price", () => {
   });
 
   test("returns matching Binance prices", async () => {
-    currencyInMemoryRepo.create({ name: "Bitcoin", ticker: "BTC" });
+    await currencyRepository.create({ name: "Bitcoin", ticker: "BTC" });
     binanceClient.listPrices.mockResolvedValue([
       { symbol: "BTCUSDT", price: "68000.00000000" },
       { symbol: "ETHBTC", price: "0.05000000" },
@@ -82,7 +88,7 @@ describe("GET /price", () => {
   });
 
   test("returns 502 when Binance client fails", async () => {
-    currencyInMemoryRepo.create({ name: "Bitcoin", ticker: "BTC" });
+    await currencyRepository.create({ name: "Bitcoin", ticker: "BTC" });
     binanceClient.listPrices.mockRejectedValue(
       new ExternalServiceError("Failed to fetch prices from Binance")
     );

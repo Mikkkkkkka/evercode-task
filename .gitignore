@@ -11,6 +11,10 @@ pnpm-debug.log*
 coverage/
 dist/
 build/
+data/
+*.db
+*.sqlite
+*.sqlite3
 
 .idea/
 .vscode/

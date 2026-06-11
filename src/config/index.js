@@ -8,6 +8,9 @@ const config = {
   logger: {
     level: "debug",
   },
+  database: {
+    filename: process.env.DATABASE_FILE || "data/app.sqlite",
+  },
   settings: {
     schedulerInterval: 10_000,
   },
