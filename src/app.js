@@ -1,7 +1,6 @@
 import express from "express";
 import swaggerUi from "swagger-ui-express";
 
-import createBinanceClient from "./clients/binanceClient.js";
 import config from "./config/index.js";
 import openApiDocument from "./docs/openapi.js";
 import createLogger from "./logger/index.js";
@@ -16,7 +15,6 @@ export function createApp({
   authLogger,
   errorLogger,
   currencyRepository = createCurrencySqliteRepository(),
-  binanceClient = createBinanceClient(),
 } = {}) {
   const app = express();
   const logger = createLogger("http");
@@ -36,7 +34,7 @@ export function createApp({
 
   app.use(createAuthMiddleware(authToken, authLogger));
   app.use("/currencies", createCurrencyRouter(currencyRepository));
-  app.use("/price", createPriceRouter(currencyRepository, binanceClient));
+  app.use("/price", createPriceRouter(currencyRepository));
   app.use(createErrorHandler(errorLogger));
 
   return app;
