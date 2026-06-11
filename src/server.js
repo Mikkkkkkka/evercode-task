@@ -1,19 +1,28 @@
-import app from "./app.js";
+import { createApp } from "./app.js";
+import createBinanceClient from "./clients/binanceClient.js";
 import config from "./config/index.js";
 import { scheduleTask } from "./core/scheduler.js";
 import createLogger from "./logger/index.js";
+import createCurrencySqliteRepository from "./repositories/currencySqliteRepository.js";
+import updateStoredPrices from "./services/priceUpdater.js";
 
 const appLogger = createLogger("app");
+const currencyRepository = createCurrencySqliteRepository();
+const binanceClient = createBinanceClient();
+const app = createApp({ currencyRepository });
 const port = process.env.PORT || 3000;
 
 appLogger.info("server started");
 
 scheduleTask(
-  "running-task",
+  "update-prices",
   config.settings.schedulerInterval,
-  ({ requestId }) => {
-    appLogger.info("running", { requestId });
-  },
+  ({ logger }) =>
+    updateStoredPrices({
+      currencyRepository,
+      binanceClient,
+      logger,
+    }),
   { logger: createLogger("scheduler") }
 );
 
